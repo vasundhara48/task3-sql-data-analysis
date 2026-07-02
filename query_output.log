@@ -1,0 +1,525 @@
+========================================================
+[A1] List all customers from Delhi, newest signups first
+========================================================
+SQL:
+SELECT customer_id, name, city, signup_date
+FROM customers
+WHERE city = 'Delhi'
+ORDER BY signup_date DESC;
+
+Result:
+customer_id | name        | city  | signup_date
+------------+-------------+-------+------------
+22          | Kavya Das   | Delhi | 2024-04-14 
+53          | Aarav Verma | Delhi | 2024-04-13 
+7           | Rahul Kumar | Delhi | 2023-11-23 
+34          | Priya Das   | Delhi | 2023-08-23 
+30          | Kabir Verma | Delhi | 2023-08-13 
+3           | Rahul Yadav | Delhi | 2023-03-03 
+(6 rows)
+
+
+
+===============================================
+[A2] Products priced above 3000, cheapest first
+===============================================
+SQL:
+SELECT product_id, product_name, category, price
+FROM products
+WHERE price > 3000
+ORDER BY price ASC;
+
+Result:
+product_id | product_name    | category       | price  
+-----------+-----------------+----------------+--------
+13         | Leather Wallet  | Fashion        | 3369.4 
+28         | Cricket Bat     | Sports         | 4736.81
+16         | Electric Kettle | Home & Kitchen | 5040.76
+19         | Ceramic Mug Set | Home & Kitchen | 5114.87
+12         | Sunglasses      | Fashion        | 5188.89
+3          | Smartwatch      | Electronics    | 5190.78
+10         | Running Shoes   | Fashion        | 5551.1 
+18         | Storage Box Set | Home & Kitchen | 5569.25
+17         | LED Desk Lamp   | Home & Kitchen | 5818.63
+26         | Yoga Mat        | Sports         | 5914.06
+15         | Non-stick Pan   | Home & Kitchen | 5995.8 
+(11 rows)
+
+
+
+==============================================
+[A3] Count of orders placed, grouped by status
+==============================================
+SQL:
+SELECT status, COUNT(*) AS total_orders
+FROM orders
+GROUP BY status
+ORDER BY total_orders DESC;
+
+Result:
+status     | total_orders
+-----------+-------------
+Delivered  | 128         
+Cancelled  | 46          
+Shipped    | 45          
+Processing | 31          
+(4 rows)
+
+
+
+=========================================================================================
+[A4] Number of products available in each category  SECTION B: JOINS (INNER, LEFT, RIGHT)
+=========================================================================================
+SQL:
+SELECT category, COUNT(*) AS product_count
+FROM products
+GROUP BY category
+ORDER BY product_count DESC;
+
+Result:
+category       | product_count
+---------------+--------------
+Fashion        | 7            
+Electronics    | 7            
+Home & Kitchen | 6            
+Sports         | 5            
+Books          | 5            
+(5 rows)
+
+
+
+=====================================================================
+[B1] INNER JOIN: order line items with customer name and product name
+=====================================================================
+SQL:
+SELECT o.order_id, c.name AS customer_name, p.product_name,
+       oi.quantity, oi.unit_price
+FROM order_items oi
+INNER JOIN orders o   ON oi.order_id = o.order_id
+INNER JOIN customers c ON o.customer_id = c.customer_id
+INNER JOIN products p  ON oi.product_id = p.product_id
+ORDER BY o.order_id
+LIMIT 20;
+
+Result:
+order_id | customer_name | product_name      | quantity | unit_price
+---------+---------------+-------------------+----------+-----------
+1        | Neha Das      | USB-C Cable       | 5        | 1262.72   
+1        | Neha Das      | Webcam            | 5        | 2618.01   
+1        | Neha Das      | Running Shoes     | 1        | 5551.1    
+1        | Neha Das      | Bluetooth Speaker | 3        | 2134.92   
+2        | Aditya Singh  | LED Desk Lamp     | 1        | 5818.63   
+2        | Aditya Singh  | Skipping Rope     | 5        | 2624.59   
+2        | Aditya Singh  | Cricket Bat       | 1        | 4736.81   
+2        | Aditya Singh  | Laptop Stand      | 2        | 2774.39   
+3        | Simran Sharma | Leather Wallet    | 5        | 3369.4    
+3        | Simran Sharma | Power Bank        | 2        | 1604.64   
+4        | Sai Reddy     | Formal Shirt      | 5        | 445.94    
+5        | Rohan Sharma  | Webcam            | 3        | 2618.01   
+... (20 rows total, showing first 12)
+
+
+
+================================================================================================================
+[B2] LEFT JOIN: every customer, with their orders if any (customers who never ordered will show NULL order info)
+================================================================================================================
+SQL:
+SELECT c.customer_id, c.name, o.order_id, o.order_date, o.status
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+ORDER BY c.customer_id;
+
+Result:
+customer_id | name          | order_id | order_date | status    
+------------+---------------+----------+------------+-----------
+1           | Vihaan Sharma | 59       | 2025-03-06 | Shipped   
+1           | Vihaan Sharma | 193      | 2025-09-21 | Delivered 
+2           | Ananya Gupta  | 150      | 2024-07-03 | Delivered 
+2           | Ananya Gupta  | 161      | 2024-11-28 | Delivered 
+2           | Ananya Gupta  | 247      | 2025-03-27 | Delivered 
+3           | Rahul Yadav   | 208      | 2024-05-09 | Delivered 
+3           | Rahul Yadav   | 15       | 2025-01-13 | Processing
+3           | Rahul Yadav   | 195      | 2025-10-12 | Shipped   
+4           | Aditya Singh  | 2        | 2024-02-21 | Processing
+4           | Aditya Singh  | 51       | 2024-12-24 | Delivered 
+4           | Aditya Singh  | 36       | 2025-07-24 | Delivered 
+4           | Aditya Singh  | 184      | 2025-10-18 | Shipped   
+... (251 rows total, showing first 12)
+
+
+
+=========================================================================
+[B3] Customers who have NEVER placed an order (using LEFT JOIN + IS NULL)
+=========================================================================
+SQL:
+SELECT c.customer_id, c.name, c.email
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.order_id IS NULL;
+
+Result:
+customer_id | name        | email                    
+------------+-------------+--------------------------
+53          | Aarav Verma | aarav.verma53@example.com
+(1 row)
+
+
+
+=====================================================================================================================================================
+[B4] RIGHT JOIN: every product, with order-item info if it was ever ordered (products never ordered will show NULL order info)  SECTION C: SUBQUERIES
+=====================================================================================================================================================
+SQL:
+SELECT p.product_id, p.product_name, oi.order_id, oi.quantity
+FROM order_items oi
+RIGHT JOIN products p ON oi.product_id = p.product_id
+ORDER BY p.product_id;
+
+Result:
+product_id | product_name     | order_id | quantity
+-----------+------------------+----------+---------
+1          | Wireless Earbuds | 14       | 5       
+1          | Wireless Earbuds | 26       | 5       
+1          | Wireless Earbuds | 29       | 4       
+1          | Wireless Earbuds | 52       | 2       
+1          | Wireless Earbuds | 85       | 5       
+1          | Wireless Earbuds | 93       | 5       
+1          | Wireless Earbuds | 107      | 1       
+1          | Wireless Earbuds | 122      | 3       
+1          | Wireless Earbuds | 135      | 1       
+1          | Wireless Earbuds | 138      | 4       
+1          | Wireless Earbuds | 189      | 3       
+1          | Wireless Earbuds | 195      | 3       
+... (621 rows total, showing first 12)
+
+
+
+=================================================================================
+[C1] Customers who spent more than the average customer spend (subquery in WHERE)
+=================================================================================
+SQL:
+SELECT customer_id, name, total_spent
+FROM (
+    SELECT c.customer_id, c.name,
+           SUM(oi.quantity * oi.unit_price) AS total_spent
+    FROM customers c
+    JOIN orders o      ON c.customer_id = o.customer_id
+    JOIN order_items oi ON o.order_id = oi.order_id
+    GROUP BY c.customer_id, c.name
+) AS customer_spend
+WHERE total_spent > (
+    SELECT AVG(customer_total)
+    FROM (
+        SELECT SUM(oi2.quantity * oi2.unit_price) AS customer_total
+        FROM orders o2
+        JOIN order_items oi2 ON o2.order_id = oi2.order_id
+        GROUP BY o2.customer_id
+    )
+)
+ORDER BY total_spent DESC;
+
+Result:
+customer_id | name            | total_spent       
+------------+-----------------+-------------------
+56          | Reyansh Reddy   | 246676.97         
+5           | Simran Sharma   | 231156.28         
+52          | Rahul Reddy     | 223578.52         
+38          | Sai Reddy       | 188364.51         
+48          | Reyansh Reddy   | 182031.55         
+36          | Vihaan Kumar    | 179164.59         
+6           | Priya Yadav     | 177760.63         
+33          | Simran Mishra   | 176959.4          
+46          | Kabir Reddy     | 169926.44         
+23          | Vivaan Malhotra | 168470.61000000002
+25          | Reyansh Iyer    | 159950.11000000002
+29          | Myra Singh      | 154739.73         
+... (27 rows total, showing first 12)
+
+
+
+========================================================================================
+[C2] Products priced above the average price of their own category (correlated subquery)
+========================================================================================
+SQL:
+SELECT p1.product_id, p1.product_name, p1.category, p1.price
+FROM products p1
+WHERE p1.price > (
+    SELECT AVG(p2.price)
+    FROM products p2
+    WHERE p2.category = p1.category
+)
+ORDER BY p1.category, p1.price DESC;
+
+Result:
+product_id | product_name    | category       | price  
+-----------+-----------------+----------------+--------
+21         | Mystery Novel   | Books          | 2991.0 
+23         | Cook Book       | Books          | 2496.09
+25         | Sci-Fi Novel    | Books          | 2366.99
+3          | Smartwatch      | Electronics    | 5190.78
+6          | Laptop Stand    | Electronics    | 2774.39
+7          | Webcam          | Electronics    | 2618.01
+10         | Running Shoes   | Fashion        | 5551.1 
+12         | Sunglasses      | Fashion        | 5188.89
+13         | Leather Wallet  | Fashion        | 3369.4 
+15         | Non-stick Pan   | Home & Kitchen | 5995.8 
+17         | LED Desk Lamp   | Home & Kitchen | 5818.63
+18         | Storage Box Set | Home & Kitchen | 5569.25
+... (16 rows total, showing first 12)
+
+
+
+============================================================================================================
+[C3] Most recent order for each customer (subquery in FROM)  SECTION D: AGGREGATE FUNCTIONS (SUM, AVG, etc.)
+============================================================================================================
+SQL:
+SELECT c.name, latest.order_id, latest.order_date
+FROM customers c
+JOIN (
+    SELECT customer_id, order_id, order_date,
+           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC) AS rn
+    FROM orders
+) latest ON latest.customer_id = c.customer_id AND latest.rn = 1
+ORDER BY latest.order_date DESC;
+
+Result:
+name             | order_id | order_date
+-----------------+----------+-----------
+Simran Sharma    | 40       | 2025-12-31
+Reyansh Malhotra | 241      | 2025-12-31
+Kabir Verma      | 54       | 2025-12-17
+Myra Singh       | 93       | 2025-12-16
+Rohan Gupta      | 66       | 2025-12-09
+Ananya Verma     | 244      | 2025-12-05
+Rahul Yadav      | 139      | 2025-12-03
+Rahul Reddy      | 215      | 2025-11-29
+Aditya Chopra    | 250      | 2025-11-28
+Reyansh Reddy    | 120      | 2025-11-23
+Rahul Kumar      | 122      | 2025-11-22
+Saanvi Iyer      | 86       | 2025-11-19
+... (59 rows total, showing first 12)
+
+
+
+====================================================
+[D1] Total revenue generated (only Delivered orders)
+====================================================
+SQL:
+SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_revenue
+FROM order_items oi
+JOIN orders o ON oi.order_id = o.order_id
+WHERE o.status = 'Delivered';
+
+Result:
+total_revenue
+-------------
+3068764.52   
+(1 row)
+
+
+
+============================================================
+[D2] Average revenue per user (AOV-style metric, all orders)
+============================================================
+SQL:
+SELECT ROUND(SUM(oi.quantity * oi.unit_price) * 1.0 / COUNT(DISTINCT o.customer_id), 2)
+       AS avg_revenue_per_user
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id;
+
+Result:
+avg_revenue_per_user
+--------------------
+99275.31            
+(1 row)
+
+
+
+========================================================
+[D3] Revenue and average order value by product category
+========================================================
+SQL:
+SELECT p.category,
+       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS category_revenue,
+       ROUND(AVG(oi.quantity * oi.unit_price), 2) AS avg_line_value,
+       COUNT(DISTINCT oi.order_id) AS orders_containing_category
+FROM order_items oi
+JOIN products p ON oi.product_id = p.product_id
+GROUP BY p.category
+ORDER BY category_revenue DESC;
+
+Result:
+category       | category_revenue | avg_line_value | orders_containing_category
+---------------+------------------+----------------+---------------------------
+Home & Kitchen | 1853302.57       | 13527.76       | 111                       
+Fashion        | 1308711.92       | 9025.6         | 127                       
+Sports         | 1036318.7        | 10574.68       | 87                        
+Electronics    | 946740.35        | 7760.17        | 107                       
+Books          | 712169.76        | 5984.62        | 103                       
+(5 rows)
+
+
+
+===================================
+[D4] Top 5 customers by total spend
+===================================
+SQL:
+SELECT c.name, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_spent
+FROM customers c
+JOIN orders o       ON c.customer_id = o.customer_id
+JOIN order_items oi ON o.order_id = oi.order_id
+GROUP BY c.customer_id, c.name
+ORDER BY total_spent DESC
+LIMIT 5;
+
+Result:
+name          | total_spent
+--------------+------------
+Reyansh Reddy | 246676.97  
+Simran Sharma | 231156.28  
+Rahul Reddy   | 223578.52  
+Sai Reddy     | 188364.51  
+Reyansh Reddy | 182031.55  
+(5 rows)
+
+
+
+=====================================================
+[D5] Month-over-month revenue trend  SECTION E: VIEWS
+=====================================================
+SQL:
+SELECT strftime('%Y-%m', o.order_date) AS month,
+       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS monthly_revenue
+FROM orders o
+JOIN order_items oi ON o.order_id = oi.order_id
+GROUP BY month
+ORDER BY month;
+
+Result:
+month   | monthly_revenue
+--------+----------------
+2024-01 | 174984.42      
+2024-02 | 145630.95      
+2024-03 | 349271.2       
+2024-04 | 100594.33      
+2024-05 | 306284.1       
+2024-06 | 246227.76      
+2024-07 | 142349.39      
+2024-08 | 159462.54      
+2024-09 | 277799.09      
+2024-10 | 140212.2       
+2024-11 | 241564.76      
+2024-12 | 252315.94      
+... (24 rows total, showing first 12)
+
+
+
+===============================================================================================
+[E1] A reusable view: order-level revenue with customer info Query the view: top revenue orders
+===============================================================================================
+SQL:
+DROP VIEW IF EXISTS vw_order_revenue;
+CREATE VIEW vw_order_revenue AS
+SELECT o.order_id, o.order_date, o.status,
+       c.customer_id, c.name AS customer_name, c.city,
+       SUM(oi.quantity * oi.unit_price) AS order_revenue
+FROM orders o
+JOIN customers c    ON o.customer_id = c.customer_id
+JOIN order_items oi ON o.order_id = oi.order_id
+GROUP BY o.order_id, o.order_date, o.status, c.customer_id, c.name, c.city;
+SELECT * FROM vw_order_revenue
+ORDER BY order_revenue DESC
+LIMIT 10;
+
+Result:
+order_id | order_date | status     | customer_id | customer_name | city      | order_revenue     
+---------+------------+------------+-------------+---------------+-----------+-------------------
+238      | 2024-10-22 | Delivered  | 36          | Vihaan Kumar  | Kolkata   | 64839.09          
+242      | 2024-06-15 | Shipped    | 21          | Diya Iyer     | Lucknow   | 62560.42          
+249      | 2025-05-04 | Processing | 43          | Ananya Sharma | Pune      | 59887.49          
+166      | 2025-10-05 | Shipped    | 50          | Neha Mishra   | Mumbai    | 59597.96          
+169      | 2025-06-03 | Shipped    | 39          | Neha Nair     | Pune      | 57948.21000000001 
+29       | 2025-08-05 | Delivered  | 40          | Myra Malhotra | Bengaluru | 57887.45          
+66       | 2025-12-09 | Delivered  | 26          | Rohan Gupta   | Hyderabad | 57120.479999999996
+167      | 2025-03-26 | Delivered  | 10          | Aditya Yadav  | Mumbai    | 56235.68          
+26       | 2024-09-17 | Delivered  | 13          | Aditya Reddy  | Hyderabad | 55693.92          
+112      | 2024-11-02 | Cancelled  | 38          | Sai Reddy     | Mumbai    | 53641.450000000004
+(10 rows)
+
+
+
+====================================================================================================================================================================================
+[E2] A view for customer lifetime value (CLV), built on top of the view above  SECTION F: OPTIMIZE QUERIES WITH INDEXES  Before indexing, inspect the query plan for a common lookup
+====================================================================================================================================================================================
+SQL:
+DROP VIEW IF EXISTS vw_customer_ltv;
+CREATE VIEW vw_customer_ltv AS
+SELECT customer_id, customer_name, city,
+       COUNT(order_id) AS total_orders,
+       ROUND(SUM(order_revenue), 2) AS lifetime_value
+FROM vw_order_revenue
+GROUP BY customer_id, customer_name, city;
+SELECT * FROM vw_customer_ltv
+ORDER BY lifetime_value DESC
+LIMIT 10;
+EXPLAIN QUERY PLAN
+SELECT * FROM orders WHERE customer_id = 5;
+
+Result:
+customer_id | customer_name   | city      | total_orders | lifetime_value
+------------+-----------------+-----------+--------------+---------------
+56          | Reyansh Reddy   | Bengaluru | 8            | 246676.97     
+5           | Simran Sharma   | Lucknow   | 11           | 231156.28     
+52          | Rahul Reddy     | Pune      | 9            | 223578.52     
+38          | Sai Reddy       | Mumbai    | 7            | 188364.51     
+48          | Reyansh Reddy   | Pune      | 7            | 182031.55     
+36          | Vihaan Kumar    | Kolkata   | 6            | 179164.59     
+6           | Priya Yadav     | Pune      | 6            | 177760.63     
+33          | Simran Mishra   | Lucknow   | 9            | 176959.4      
+46          | Kabir Reddy     | Bengaluru | 6            | 169926.44     
+23          | Vivaan Malhotra | Chennai   | 7            | 168470.61     
+(10 rows)
+
+Result:
+id | parent | notused | detail     
+---+--------+---------+------------
+2  | 0      | 0       | SCAN orders
+(1 row)
+
+
+
+=========================================================================================================================================================================
+[F1] Index on foreign key columns that are frequently filtered/joined on After indexing, re-check the query plan -> should now use the index instead of a full table SCAN
+=========================================================================================================================================================================
+SQL:
+CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders (customer_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items (product_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status);
+CREATE INDEX IF NOT EXISTS idx_products_category ON products (category);
+EXPLAIN QUERY PLAN
+SELECT * FROM orders WHERE customer_id = 5;
+
+Result:
+id | parent | notused | detail                                                          
+---+--------+---------+-----------------------------------------------------------------
+3  | 0      | 0       | SEARCH orders USING INDEX idx_orders_customer_id (customer_id=?)
+(1 row)
+
+
+
+============================================================================
+[F2] Composite index example: speeds up status + date range filters together
+============================================================================
+SQL:
+CREATE INDEX IF NOT EXISTS idx_orders_status_date ON orders (status, order_date);
+EXPLAIN QUERY PLAN
+SELECT * FROM orders
+WHERE status = 'Delivered' AND order_date BETWEEN '2025-01-01' AND '2025-06-30';
+
+Result:
+id | parent | notused | detail                                                                                       
+---+--------+---------+----------------------------------------------------------------------------------------------
+3  | 0      | 0       | SEARCH orders USING INDEX idx_orders_status_date (status=? AND order_date>? AND order_date<?)
+(1 row)
+
+
